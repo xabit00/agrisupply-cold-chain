@@ -34,13 +34,13 @@ if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET must be configured in production");
   }
 }
-const port = Number(process.env.PORT || 3000);
+const port = parseInt(process.env.PORT, 10) || 7860;
 const host = "0.0.0.0";
 const TICK_MS = 1500;
 const SNAPSHOT_TTL_MS = 10000;
 const ACTIVE_STAGES = new Set(["Harvested", "InTransit", "ColdStorage"]);
 
-const app = next({ dev });
+const app = next({ dev, hostname: host, port });
 const handle = app.getRequestHandler();
 
 let io = null;
@@ -122,8 +122,12 @@ app.prepare().then(() => {
 
   io = new Server(httpServer, {
     path: "/socket.io",
-    // Same origin (:3000) by construction, but allow reverse proxies/https.
-    cors: { origin: true, credentials: true },
+    // Allow same-origin and dynamic origins (e.g. *.hf.space behind Hugging Face Spaces proxy).
+    cors: {
+      origin: true,
+      methods: ["GET", "POST"],
+      credentials: true,
+    },
     serveClient: false,
   });
 
