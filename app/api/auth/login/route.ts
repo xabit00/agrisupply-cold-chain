@@ -60,16 +60,16 @@ export async function POST(request: Request) {
       message: `Authenticated as ${account.user.role}`,
     });
 
-    // Keep the signed session inaccessible to client-side JavaScript.
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    const isHttps =
+      forwardedProto === "https" ||
+      new URL(request.url).protocol === "https:";
+
     response.cookies.set({
       name: AUTH_COOKIE_NAME,
       value: token,
       httpOnly: true,
-      // Only mark secure when actually served over HTTPS, so local/LAN http demos
-      // still receive the cookie (browsers drop Secure cookies on plain http origins).
-      secure:
-        process.env.NODE_ENV === "production" &&
-        new URL(request.url).protocol === "https:",
+      secure: process.env.NODE_ENV === "production" && isHttps,
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24, // 24 hours
@@ -87,4 +87,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
